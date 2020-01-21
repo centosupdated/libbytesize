@@ -1,5 +1,4 @@
 %define realname bytesize
-%define with_python2 1
 %define with_python3 1
 %define with_gtk_doc 1
 
@@ -8,30 +7,26 @@
 %define python3_opts --without-python3
 %endif
 
-# python2 is not available on RHEL > 7 and not needed on Fedora > 28
-%if 0%{?rhel} > 7 || 0%{?fedora} > 28 || %{with_python2} == 0
-%define with_python2 0
-%define python2_opts --without-python2
-%endif
-
-%define configure_opts %{?python3_opts} %{?python2_opts}
+%define configure_opts %{?python3_opts}
 
 Name:        libbytesize
 Version:     1.4
-Release:     1%{?dist}
+Release:     3%{?dist}
 Summary:     A library for working with sizes in bytes
 License:     LGPLv2+
 URL:         https://github.com/storaged-project/libbytesize
 Source0:     https://github.com/storaged-project/libbytesize/releases/download/%{version}-%{release}/%{name}-%{version}.tar.gz
+Patch0:      libbytesize-tests.patch
+Patch1:      libbytesize-potfile.patch
 
 BuildRequires: gcc
+BuildRequires: autoconf
+BuildRequires: automake
+BuildRequires: libtool
 BuildRequires: gmp-devel
 BuildRequires: mpfr-devel
 BuildRequires: pcre-devel
 BuildRequires: gettext-devel
-%if %{with_python2}
-BuildRequires: python2-devel
-%endif
 %if %{with_python3}
 BuildRequires: python3-devel
 %endif
@@ -53,19 +48,6 @@ Requires: %{name}%{?_isa} = %{version}-%{release}
 This package contains header files and pkg-config files needed for development
 with the libbytesize library.
 
-%if %{with_python2}
-%package -n python2-%{realname}
-Summary: Python 2 bindings for libbytesize
-%{?python_provide:%python_provide python2-%{realname}}
-%{?python_provide:%python_provide python2-libbytesize}
-Requires: %{name}%{?_isa} = %{version}-%{release}
-Requires: python2-six
-
-%description -n python2-%{realname}
-This package contains Python 2 bindings for libbytesize making the use of
-the library from Python 2 easier and more convenient.
-%endif
-
 %if %{with_python3}
 %package -n python3-%{realname}
 Summary: Python 3 bindings for libbytesize
@@ -79,8 +61,11 @@ the library from Python 3 easier and more convenient.
 
 %prep
 %setup -q -n %{name}-%{version}
+%patch0 -p1
+%patch1 -p1
 
 %build
+autoreconf -ivf
 %configure %{?configure_opts}
 %{__make} %{?_smp_mflags}
 
@@ -108,12 +93,6 @@ find %{buildroot} -type f -name "*.la" | xargs %{__rm}
 %{_datadir}/gtk-doc/html/libbytesize
 %endif
 
-%if %{with_python2}
-%files -n python2-%{realname}
-%dir %{python2_sitearch}/bytesize
-%{python2_sitearch}/bytesize/*
-%endif
-
 %if %{with_python3}
 %files -n python3-%{realname}
 %dir %{python3_sitearch}/bytesize
@@ -122,6 +101,12 @@ find %{buildroot} -type f -name "*.la" | xargs %{__rm}
 %endif
 
 %changelog
+* Wed Oct 30 2019 Vojtech Trefny <vtrefny@redhat.com> - 1.4-3
+- Add POT file to git and do not rebuild it during every build
+
+* Wed Mar 20 2019 Vojtech Trefny <vtrefny@redhat.com> - 1.4-2
+- Run upstream tests suite in gating
+
 * Thu Aug 02 2018 Vojtech Trefny <vtrefny@redhat.com> - 1.4-1
 - Squashed 'translation-canary/' changes from 840c2d6..fccbb1b (vtrefny)
 - Make sure the test script fails if one of the test runs fail (vtrefny)
